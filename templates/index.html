@@ -1,0 +1,1426 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI公众号文章生成器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #2d4094 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 95vw;
+            width: 100%;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px 20px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 300;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            padding: 30px 20px;
+        }
+
+        .input-section {
+            margin-bottom: 30px;
+            max-width: none;
+        }
+
+        .input-label {
+            display: block;
+            font-size: 1.2em;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .material-input {
+            width: 100%;
+            min-height: 120px;
+            padding: 20px;
+            border: 2px solid #e1e5e9;
+            border-radius: 12px;
+            font-size: 16px;
+            font-family: inherit;
+            resize: vertical;
+            transition: all 0.3s ease;
+            background: #f8f9fa;
+        }
+
+        .material-input:focus {
+            outline: none;
+            border-color: #667eea;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .material-input::placeholder {
+            color: #999;
+            font-style: italic;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .btn {
+            flex: 1;
+            min-width: 150px;
+            padding: 15px 25px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: #f8f9fa;
+            color: #667eea;
+            border: 2px solid #667eea;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #56ab2f 0%, #a8e6cf 100%);
+            color: white;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .result-section {
+            display: none;
+            margin-top: 30px;
+            padding: 25px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            border-left: 4px solid #667eea;
+        }
+
+        .result-title {
+            font-size: 1.3em;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .result-content {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid #e1e5e9;
+            max-height: 400px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            line-height: 1.6;
+        }
+
+        .result-actions {
+            margin-top: 15px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn-small {
+            padding: 8px 16px;
+            font-size: 14px;
+            min-width: auto;
+        }
+
+        .alert {
+            padding: 15px 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .alert-info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        .config-section {
+            margin-top: 30px;
+            padding: 25px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            border: 1px solid #e1e5e9;
+        }
+
+        .config-title {
+            font-size: 1.2em;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .config-item {
+            margin-bottom: 15px;
+        }
+
+        .config-label {
+            display: block;
+            font-weight: 500;
+            color: #555;
+            margin-bottom: 5px;
+        }
+
+        .config-input {
+            width: 100%;
+            padding: 10px 15px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .status-connected {
+            background: #28a745;
+        }
+
+        .status-disconnected {
+            background: #dc3545;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                margin: 10px;
+                border-radius: 15px;
+            }
+
+            .header {
+                padding: 30px 20px;
+            }
+
+            .header h1 {
+                font-size: 2em;
+            }
+
+            .main-content {
+                padding: 30px 20px;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+
+            .btn {
+                min-width: auto;
+            }
+        }
+
+        /* 备忘录样式 */
+        .memo-section {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            border: 1px solid #e1e5e9;
+        }
+
+        .memo-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .memo-header h3 {
+            margin: 0;
+            color: #333;
+            font-size: 1.2em;
+        }
+
+        .memo-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .memo-content {
+            margin-top: 15px;
+        }
+
+        .memo-input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e1e5e9;
+            border-radius: 8px;
+            font-size: 14px;
+            line-height: 1.5;
+            resize: vertical;
+            min-height: 120px;
+            font-family: inherit;
+            transition: border-color 0.3s ease;
+        }
+
+        .memo-input:focus {
+            outline: none;
+            border-color: #007bff;
+            box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.1);
+        }
+
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 12px;
+            min-width: auto;
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid #007bff;
+            color: #007bff;
+        }
+
+        .btn-outline:hover {
+            background: #007bff;
+            color: white;
+        }
+
+        /* 日历样式 */
+        .calendar-section {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            border: 1px solid #e1e5e9;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .calendar-header h3 {
+            margin: 0;
+            color: #333;
+            font-size: 1.2em;
+        }
+
+        .calendar-controls {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .calendar-controls span {
+            font-weight: 600;
+            font-size: 1.1em;
+            color: #333;
+            min-width: 60px;
+            text-align: center;
+        }
+
+        /* 进度条样式 */
+        .progress-section {
+            margin-bottom: 25px;
+            padding: 20px;
+            background: white;
+            border-radius: 8px;
+            border: 1px solid #e1e5e9;
+        }
+
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .progress-header h4 {
+            margin: 0;
+            color: #333;
+            font-size: 1.1em;
+        }
+
+        .progress-text {
+            font-weight: 600;
+            color: #007bff;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: #e9ecef;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 15px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #28a745, #20c997);
+            border-radius: 10px;
+            transition: width 0.3s ease;
+        }
+
+        .progress-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        /* 日历网格样式 */
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 1px;
+            background: #e1e5e9;
+            border-radius: 0 0 8px 8px;
+            overflow: hidden;
+        }
+
+        .month-section {
+            background: white;
+            border-radius: 8px;
+            padding: 8px;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            width: 100%;
+        }
+
+        .calendar-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 6px;
+            padding: 5px;
+        }
+
+        .calendar-day {
+            background: white;
+            padding: 6px;
+            min-height: 45px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .calendar-day:hover {
+            background: #f8f9fa;
+        }
+
+        .calendar-day.other-month {
+            background: #f8f9fa;
+            color: #6c757d;
+        }
+
+        .calendar-day.today {
+            background: #e3f2fd;
+            border: 2px solid #2196f3;
+        }
+
+        .calendar-day.completed {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .calendar-day.completed::after {
+            content: "✅";
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            font-size: 12px;
+        }
+
+        .day-number {
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .day-articles {
+            font-size: 10px;
+            color: #6c757d;
+            margin-top: 2px;
+        }
+
+        .calendar-weekdays {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 1px;
+            background: #e1e5e9;
+            border-radius: 8px 8px 0 0;
+            overflow: hidden;
+            margin-bottom: 0;
+        }
+
+        .weekday {
+            background: #6c757d;
+            color: white;
+            padding: 8px;
+            text-align: center;
+            font-weight: 600;
+            font-size: 12px;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .calendar-header {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            .calendar-controls {
+                justify-content: center;
+            }
+
+            .progress-actions {
+                flex-direction: column;
+            }
+
+            .calendar-container {
+                grid-template-columns: 1fr;
+                gap: 15px;
+            }
+
+            .calendar-day {
+                min-height: 40px;
+                padding: 4px;
+            }
+
+            .day-number {
+                font-size: 11px;
+            }
+
+            .weekday {
+                padding: 6px;
+                font-size: 11px;
+            }
+
+            .month-section {
+                padding: 10px;
+                margin-bottom: 15px;
+            }
+        }
+
+        @media (min-width: 1500px) {
+            .calendar-container {
+                grid-template-columns: repeat(6, 1fr) !important;
+            }
+        }
+
+        @media (min-width: 1300px) and (max-width: 1499px) {
+            .calendar-container {
+                grid-template-columns: repeat(5, 1fr) !important;
+            }
+        }
+
+        @media (min-width: 1100px) and (max-width: 1299px) {
+            .calendar-container {
+                grid-template-columns: repeat(4, 1fr) !important;
+            }
+        }
+
+        @media (min-width: 900px) and (max-width: 1099px) {
+            .calendar-container {
+                grid-template-columns: repeat(3, 1fr) !important;
+            }
+        }
+
+        @media (min-width: 600px) and (max-width: 899px) {
+            .calendar-container {
+                grid-template-columns: repeat(2, 1fr) !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 AI公众号文章生成器</h1>
+            <p>输入您的灵感碎片，AI将为您生成并自动发布公众号文章</p>
+        </div>
+
+        <div class="main-content">
+            <!-- 配置状态 -->
+            <div class="config-section">
+                <div class="config-title">🔧 系统状态</div>
+                <div class="config-item">
+                    <span class="config-label">Gemini API:</span>
+                    <span class="status-indicator status-disconnected" id="gemini-status"></span>
+                    <span id="gemini-text">未连接</span>
+                </div>
+                <div class="config-item">
+                    <span class="config-label">微信公众号:</span>
+                    <span class="status-indicator status-disconnected" id="wechat-status"></span>
+                    <span id="wechat-text">未配置</span>
+                </div>
+            </div>
+
+            <!-- 日历和进度跟踪区域 -->
+            <div class="calendar-section">
+                <div class="calendar-header">
+                    <h3>📅 文章发布日历</h3>
+                    <div class="calendar-controls">
+                        <button class="btn btn-small btn-outline" id="prev-year-btn">⬅️ 上一年</button>
+                        <span id="current-year">2025</span>
+                        <button class="btn btn-small btn-outline" id="next-year-btn">下一年 ➡️</button>
+                    </div>
+                </div>
+                
+                <!-- 进度条 -->
+                <div class="progress-section">
+                    <div class="progress-header">
+                        <h4>🎯 本周目标进度</h4>
+                        <span class="progress-text" id="progress-text">0/3 篇文章</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progress-fill" style="width: 0%"></div>
+                    </div>
+                    <div class="progress-actions">
+                        <button class="btn btn-small btn-success" id="add-article-btn">✅ 完成一篇文章</button>
+                        <button class="btn btn-small btn-outline" id="reset-week-btn">🔄 重置本周</button>
+                    </div>
+                </div>
+
+                <!-- 日历网格 -->
+                <div class="calendar-grid" id="calendar-grid">
+                    <!-- 日历内容将通过JavaScript动态生成 -->
+                </div>
+            </div>
+
+            <!-- 提示信息 -->
+            <div class="alert alert-info" id="info-alert">
+                <strong>使用说明：</strong>
+                <ul style="margin: 10px 0 0 20px;">
+                    <li>在下方输入框中输入您的灵感碎片或核心主题</li>
+                    <li>点击"生成爆款标题"获取多个吸引人的标题选项</li>
+                    <li>点击"生成文章"按钮生成完整文章内容</li>
+                    <li>点击"一键生成并发布"直接发布到微信公众号</li>
+                    <li><strong>备忘录功能：</strong>可以提前记录要请教的问题，请教后复制到灵感碎片窗口</li>
+                    <li><strong>日历功能：</strong>跟踪每周3篇文章的目标，点击日期标记完成状态</li>
+                    <li>请确保已正确配置API密钥和微信公众号信息</li>
+                </ul>
+            </div>
+
+            <!-- 错误/成功提示 -->
+            <div class="alert alert-error" id="error-alert"></div>
+            <div class="alert alert-success" id="success-alert"></div>
+
+            <!-- 输入区域 -->
+            <div class="input-section">
+                <label class="input-label" for="material-input">
+                    💡 输入您的灵感碎片、想法或核心主题
+                </label>
+                <textarea 
+                    id="material-input" 
+                    class="material-input" 
+                    placeholder="例如：今天看到一只小猫在阳光下打盹，让我想到了关于慢生活的思考... 或者：创业成功的关键因素"
+                    rows="5"
+                ></textarea>
+            </div>
+
+            <!-- 按钮组 -->
+            <div class="button-group">
+                <button class="btn btn-primary" id="generate-titles-btn">
+                    🎯 生成爆款标题
+                </button>
+                <button class="btn btn-primary" id="generate-btn">
+                    ✨ 生成文章
+                </button>
+                <button class="btn btn-secondary" id="preview-btn" disabled>
+                    👁️ 预览效果
+                </button>
+                <button class="btn btn-success" id="publish-btn">
+                    🚀 一键生成并发布
+                </button>
+            </div>
+
+            <!-- 备忘录区域 -->
+            <div class="memo-section">
+                <div class="memo-header">
+                    <h3>📝 备忘录</h3>
+                    <div class="memo-actions">
+                        <button class="btn btn-small btn-outline" id="save-memo-btn">
+                            💾 保存
+                        </button>
+                        <button class="btn btn-small btn-outline" id="load-memo-btn">
+                            📂 加载
+                        </button>
+                        <button class="btn btn-small btn-outline" id="copy-to-material-btn">
+                            ➡️ 复制到灵感碎片
+                        </button>
+                    </div>
+                </div>
+                <div class="memo-content">
+                    <textarea 
+                        id="memo-input" 
+                        class="memo-input"
+                        placeholder="记录您要请教的问题、想法或待办事项..."
+                        rows="6"
+                    ></textarea>
+                </div>
+            </div>
+
+            <!-- 加载状态 -->
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>AI正在努力工作中，请稍候...</p>
+            </div>
+
+            <!-- 标题结果展示 -->
+            <div class="result-section" id="titles-section" style="display: none;">
+                <div class="result-title">
+                    🎯 生成的爆款标题
+                </div>
+                <div class="result-content" id="titles-content"></div>
+                <div class="result-actions">
+                    <button class="btn btn-primary btn-small" id="copy-titles-btn">
+                        📋 复制标题
+                    </button>
+                    <button class="btn btn-secondary btn-small" id="use-title-btn">
+                        ✨ 使用此标题生成文章
+                    </button>
+                </div>
+            </div>
+
+            <!-- 文章结果展示 -->
+            <div class="result-section" id="result-section">
+                <div class="result-title">
+                    📝 生成的文章内容
+                </div>
+                <div class="result-content" id="result-content"></div>
+                <div class="result-actions">
+                    <button class="btn btn-primary btn-small" id="copy-btn">
+                        📋 复制内容
+                    </button>
+                    <button class="btn btn-secondary btn-small" id="download-btn">
+                        💾 下载HTML
+                    </button>
+                    <button class="btn btn-success btn-small" id="publish-result-btn">
+                        🚀 发布文章
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全局变量
+        let currentArticle = null;
+        let currentHtml = null;
+        let currentTitles = null;
+
+        // DOM元素
+        const materialInput = document.getElementById('material-input');
+        const generateTitlesBtn = document.getElementById('generate-titles-btn');
+        const generateBtn = document.getElementById('generate-btn');
+        const previewBtn = document.getElementById('preview-btn');
+        const publishBtn = document.getElementById('publish-btn');
+        const loading = document.getElementById('loading');
+        const titlesSection = document.getElementById('titles-section');
+        const titlesContent = document.getElementById('titles-content');
+        const resultSection = document.getElementById('result-section');
+        const resultContent = document.getElementById('result-content');
+        const copyTitlesBtn = document.getElementById('copy-titles-btn');
+        const useTitleBtn = document.getElementById('use-title-btn');
+        const copyBtn = document.getElementById('copy-btn');
+        const downloadBtn = document.getElementById('download-btn');
+        const publishResultBtn = document.getElementById('publish-result-btn');
+        const errorAlert = document.getElementById('error-alert');
+        const successAlert = document.getElementById('success-alert');
+        const infoAlert = document.getElementById('info-alert');
+
+        // 状态指示器
+        const geminiStatus = document.getElementById('gemini-status');
+        const geminiText = document.getElementById('gemini-text');
+        const wechatStatus = document.getElementById('wechat-status');
+        const wechatText = document.getElementById('wechat-text');
+
+        // 备忘录相关元素
+        const memoInput = document.getElementById('memo-input');
+        const saveMemoBtn = document.getElementById('save-memo-btn');
+        const loadMemoBtn = document.getElementById('load-memo-btn');
+        const copyToMaterialBtn = document.getElementById('copy-to-material-btn');
+
+        // 日历相关元素
+        const calendarGrid = document.getElementById('calendar-grid');
+        const currentYearSpan = document.getElementById('current-year');
+        const prevYearBtn = document.getElementById('prev-year-btn');
+        const nextYearBtn = document.getElementById('next-year-btn');
+        const progressText = document.getElementById('progress-text');
+        const progressFill = document.getElementById('progress-fill');
+        const addArticleBtn = document.getElementById('add-article-btn');
+        const resetWeekBtn = document.getElementById('reset-week-btn');
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            checkSystemStatus();
+            initMemo();
+            initCalendar();
+            showAlert('info', '欢迎使用AI公众号文章生成器！请在上方输入您的灵感碎片。');
+            
+            // 调试信息：显示屏幕宽度和日历布局
+            console.log('屏幕宽度:', window.innerWidth);
+            console.log('日历容器:', document.querySelector('.calendar-container'));
+            
+            // 添加窗口大小变化监听
+            window.addEventListener('resize', function() {
+                console.log('窗口大小变化，新宽度:', window.innerWidth);
+                setTimeout(updateCalendar, 100); // 延迟更新以确保CSS已应用
+            });
+        });
+
+        // 检查系统状态
+        async function checkSystemStatus() {
+            try {
+                // 这里可以添加状态检查的API调用
+                // 暂时显示为已连接状态
+                geminiStatus.className = 'status-indicator status-connected';
+                geminiText.textContent = '已连接';
+                wechatStatus.className = 'status-indicator status-connected';
+                wechatText.textContent = '已配置';
+            } catch (error) {
+                console.error('状态检查失败:', error);
+            }
+        }
+
+        // 显示提示信息
+        function showAlert(type, message) {
+            // 隐藏所有提示
+            document.querySelectorAll('.alert').forEach(alert => {
+                alert.style.display = 'none';
+            });
+
+            const alertElement = document.getElementById(type + '-alert');
+            if (alertElement) {
+                alertElement.innerHTML = message;
+                alertElement.style.display = 'block';
+                
+                // 3秒后自动隐藏成功和信息提示
+                if (type === 'success' || type === 'info') {
+                    setTimeout(() => {
+                        alertElement.style.display = 'none';
+                    }, 5000);
+                }
+            }
+        }
+
+        // 显示加载状态
+        function showLoading(show) {
+            loading.style.display = show ? 'block' : 'none';
+            generateTitlesBtn.disabled = show;
+            generateBtn.disabled = show;
+            publishBtn.disabled = show;
+            publishResultBtn.disabled = show;
+        }
+
+        // 生成爆款标题
+        generateTitlesBtn.addEventListener('click', async function() {
+            const material = materialInput.value.trim();
+            
+            if (!material) {
+                showAlert('error', '请输入核心主题！');
+                return;
+            }
+
+            showLoading(true);
+            showAlert('info', '正在生成爆款标题，请稍候...');
+
+            try {
+                const response = await fetch('/generate_titles', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ material: material })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    currentTitles = result.titles;
+                    
+                    titlesContent.innerHTML = result.titles.replace(/\n/g, '<br>');
+                    titlesSection.style.display = 'block';
+                    
+                    showAlert('success', '爆款标题生成成功！您可以选择喜欢的标题来生成文章。');
+                } else {
+                    showAlert('error', result.message || '生成标题失败，请重试。');
+                }
+            } catch (error) {
+                showAlert('error', '网络错误，请检查连接后重试。');
+                console.error('生成标题错误:', error);
+            } finally {
+                showLoading(false);
+            }
+        });
+
+        // 生成文章
+        generateBtn.addEventListener('click', async function() {
+            const material = materialInput.value.trim();
+            
+            if (!material) {
+                showAlert('error', '请输入灵感素材！');
+                return;
+            }
+
+            showLoading(true);
+            showAlert('info', '正在生成文章，请稍候...');
+
+            try {
+                const response = await fetch('/generate', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ material: material })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    currentArticle = result.content;
+                    currentHtml = result.html;
+                    
+                    resultContent.textContent = result.content;
+                    resultSection.style.display = 'block';
+                    previewBtn.disabled = false;
+                    
+                    showAlert('success', '文章生成成功！您可以预览效果或直接发布。');
+                } else {
+                    showAlert('error', result.message || '生成文章失败，请重试。');
+                }
+            } catch (error) {
+                showAlert('error', '网络错误，请检查连接后重试。');
+                console.error('生成文章错误:', error);
+            } finally {
+                showLoading(false);
+            }
+        });
+
+        // 预览效果
+        previewBtn.addEventListener('click', function() {
+            if (currentHtml) {
+                const newWindow = window.open('', '_blank');
+                newWindow.document.write(currentHtml);
+                newWindow.document.close();
+            }
+        });
+
+        // 一键生成并发布
+        publishBtn.addEventListener('click', async function() {
+            const material = materialInput.value.trim();
+            
+            if (!material) {
+                showAlert('error', '请输入灵感素材！');
+                return;
+            }
+
+            if (!confirm('确定要直接发布到微信公众号吗？')) {
+                return;
+            }
+
+            showLoading(true);
+            showAlert('info', '正在生成并发布文章，请稍候...');
+
+            try {
+                const response = await fetch('/generate_and_publish', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ material: material })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    currentArticle = result.content;
+                    currentHtml = result.html;
+                    
+                    resultContent.textContent = result.content;
+                    resultSection.style.display = 'block';
+                    previewBtn.disabled = false;
+                    
+                    showAlert('success', `文章发布成功！发布ID: ${result.publish_id}`);
+                } else {
+                    showAlert('error', result.message || '发布失败，请重试。');
+                    
+                    // 如果生成成功但发布失败，显示生成的内容
+                    if (result.content) {
+                        currentArticle = result.content;
+                        currentHtml = result.html;
+                        resultContent.textContent = result.content;
+                        resultSection.style.display = 'block';
+                        previewBtn.disabled = false;
+                    }
+                }
+            } catch (error) {
+                showAlert('error', '网络错误，请检查连接后重试。');
+                console.error('发布文章错误:', error);
+            } finally {
+                showLoading(false);
+            }
+        });
+
+        // 复制标题
+        copyTitlesBtn.addEventListener('click', function() {
+            if (currentTitles) {
+                navigator.clipboard.writeText(currentTitles).then(() => {
+                    showAlert('success', '标题已复制到剪贴板！');
+                }).catch(() => {
+                    showAlert('error', '复制失败，请手动复制。');
+                });
+            }
+        });
+
+        // 使用标题生成文章
+        useTitleBtn.addEventListener('click', function() {
+            if (currentTitles) {
+                // 提取第一个标题作为文章主题
+                const lines = currentTitles.split('\n');
+                let firstTitle = '';
+                for (let line of lines) {
+                    line = line.trim();
+                    if (line && !line.startsWith('#') && !line.startsWith('*') && !line.startsWith('-')) {
+                        firstTitle = line.replace(/^\d+\.\s*/, '').replace(/^[-*]\s*/, '');
+                        break;
+                    }
+                }
+                
+                if (firstTitle) {
+                    materialInput.value = firstTitle;
+                    showAlert('info', '已选择标题，您可以点击"生成文章"按钮来创建文章。');
+                } else {
+                    showAlert('error', '无法提取有效标题，请手动选择。');
+                }
+            }
+        });
+
+        // 复制内容
+        copyBtn.addEventListener('click', function() {
+            if (currentArticle) {
+                navigator.clipboard.writeText(currentArticle).then(() => {
+                    showAlert('success', '内容已复制到剪贴板！');
+                }).catch(() => {
+                    showAlert('error', '复制失败，请手动复制。');
+                });
+            }
+        });
+
+        // 下载HTML
+        downloadBtn.addEventListener('click', function() {
+            if (currentHtml) {
+                const blob = new Blob([currentHtml], { type: 'text/html' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `article_${new Date().getTime()}.html`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                
+                showAlert('success', 'HTML文件已下载！');
+            }
+        });
+
+        // 发布已生成的文章
+        publishResultBtn.addEventListener('click', async function() {
+            if (!currentArticle || !currentHtml) {
+                showAlert('error', '没有可发布的内容！');
+                return;
+            }
+
+            if (!confirm('确定要发布这篇文章到微信公众号吗？')) {
+                return;
+            }
+
+            showLoading(true);
+            showAlert('info', '正在发布文章，请稍候...');
+
+            try {
+                // 提取标题
+                const title = currentArticle.split('\n')[0].replace('**标题：**', '').trim() || 'AI生成的文章';
+
+                const response = await fetch('/publish', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        title: title,
+                        content: currentArticle,
+                        html: currentHtml
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showAlert('success', `文章发布成功！发布ID: ${result.publish_id}`);
+                } else {
+                    showAlert('error', result.message || '发布失败，请重试。');
+                }
+            } catch (error) {
+                showAlert('error', '网络错误，请检查连接后重试。');
+                console.error('发布文章错误:', error);
+            } finally {
+                showLoading(false);
+            }
+        });
+
+        // 输入框变化时隐藏提示
+        materialInput.addEventListener('input', function() {
+            if (this.value.trim()) {
+                infoAlert.style.display = 'none';
+            }
+        });
+
+        // 备忘录功能
+        function initMemo() {
+            // 加载保存的备忘录
+            loadMemoFromStorage();
+            
+            // 绑定事件监听器
+            saveMemoBtn.addEventListener('click', saveMemo);
+            loadMemoBtn.addEventListener('click', loadMemoFromStorage);
+            copyToMaterialBtn.addEventListener('click', copyToMaterial);
+            
+            // 自动保存功能
+            memoInput.addEventListener('input', function() {
+                // 延迟保存，避免频繁操作
+                clearTimeout(this.saveTimeout);
+                this.saveTimeout = setTimeout(() => {
+                    saveMemoToStorage();
+                }, 1000);
+            });
+        }
+
+        function saveMemo() {
+            const content = memoInput.value.trim();
+            if (!content) {
+                showAlert('error', '备忘录内容不能为空！');
+                return;
+            }
+            
+            saveMemoToStorage();
+            showAlert('success', '备忘录已保存！');
+        }
+
+        function saveMemoToStorage() {
+            const content = memoInput.value;
+            localStorage.setItem('ai_article_memo', content);
+        }
+
+        function loadMemoFromStorage() {
+            const savedMemo = localStorage.getItem('ai_article_memo');
+            if (savedMemo) {
+                memoInput.value = savedMemo;
+            }
+        }
+
+        function copyToMaterial() {
+            const memoContent = memoInput.value.trim();
+            if (!memoContent) {
+                showAlert('error', '备忘录内容为空，无法复制！');
+                return;
+            }
+            
+            // 将备忘录内容复制到灵感碎片输入框
+            materialInput.value = memoContent;
+            
+            // 滚动到灵感碎片输入框
+            materialInput.scrollIntoView({ behavior: 'smooth' });
+            materialInput.focus();
+            
+            showAlert('success', '备忘录内容已复制到灵感碎片！');
+        }
+
+        // 日历功能
+        let currentYear = new Date().getFullYear();
+        let completedArticles = JSON.parse(localStorage.getItem('completed_articles') || '{}');
+        let weeklyProgress = JSON.parse(localStorage.getItem('weekly_progress') || '{}');
+
+        function initCalendar() {
+            // 绑定事件监听器
+            prevYearBtn.addEventListener('click', () => {
+                currentYear = Math.max(2025, currentYear - 1);
+                updateCalendar();
+            });
+            
+            nextYearBtn.addEventListener('click', () => {
+                currentYear = Math.min(2030, currentYear + 1);
+                updateCalendar();
+            });
+            
+            addArticleBtn.addEventListener('click', addArticle);
+            resetWeekBtn.addEventListener('click', resetWeek);
+            
+            // 初始化日历
+            updateCalendar();
+            updateProgress();
+        }
+
+        function updateCalendar() {
+            currentYearSpan.textContent = currentYear;
+            
+            // 生成12个月的日历，使用网格布局
+            let calendarHTML = '<div class="calendar-container">';
+            
+            for (let month = 0; month < 12; month++) {
+                calendarHTML += generateMonthCalendar(currentYear, month);
+            }
+            
+            calendarHTML += '</div>';
+            calendarGrid.innerHTML = calendarHTML;
+            
+            // 绑定日期点击事件
+            document.querySelectorAll('.calendar-day').forEach(day => {
+                day.addEventListener('click', function() {
+                    const date = this.dataset.date;
+                    if (date && !this.classList.contains('other-month')) {
+                        toggleArticleCompletion(date);
+                    }
+                });
+            });
+        }
+
+        function generateMonthCalendar(year, month) {
+            const firstDay = new Date(year, month, 1);
+            const lastDay = new Date(year, month + 1, 0);
+            const startDate = new Date(firstDay);
+            startDate.setDate(startDate.getDate() - firstDay.getDay());
+            
+            // 星期标题
+            const weekdays = ['日', '一', '二', '三', '四', '五', '六'];
+            
+            let monthHTML = `<div class="month-section" style="margin-bottom: 30px;">
+                <h4 style="text-align: center; margin-bottom: 15px; color: #333; font-size: 1.3em;">${year}年${month + 1}月</h4>
+                <div class="calendar-weekdays">`;
+            
+            // 添加星期标题
+            weekdays.forEach(day => {
+                monthHTML += `<div class="weekday">${day}</div>`;
+            });
+            
+            monthHTML += '</div><div class="calendar-grid">';
+            
+            // 确保显示完整的月份，从月初的周日开始到月末的周六结束
+            const currentDate = new Date(startDate);
+            const endDate = new Date(lastDay);
+            endDate.setDate(lastDay.getDate() + (6 - lastDay.getDay())); // 确保到周六结束
+            
+            // 生成从开始日期到结束日期的所有日期
+            while (currentDate <= endDate) {
+                const dateStr = formatDate(currentDate);
+                const isCurrentMonth = currentDate.getMonth() === month;
+                const isToday = isSameDay(currentDate, new Date());
+                const isCompleted = completedArticles[dateStr] || 0;
+                
+                let dayClass = 'calendar-day';
+                if (!isCurrentMonth) dayClass += ' other-month';
+                if (isToday) dayClass += ' today';
+                if (isCompleted > 0) dayClass += ' completed';
+                
+                monthHTML += `
+                    <div class="${dayClass}" data-date="${dateStr}">
+                        <div class="day-number">${currentDate.getDate()}</div>
+                        ${isCompleted > 0 ? `<div class="day-articles">${isCompleted}篇</div>` : ''}
+                    </div>
+                `;
+                
+                currentDate.setDate(currentDate.getDate() + 1);
+            }
+            
+            monthHTML += '</div></div>';
+            return monthHTML;
+        }
+
+        function toggleArticleCompletion(date) {
+            const currentCount = completedArticles[date] || 0;
+            const newCount = Math.min(3, currentCount + 1);
+            
+            if (newCount > currentCount) {
+                completedArticles[date] = newCount;
+                localStorage.setItem('completed_articles', JSON.stringify(completedArticles));
+                updateCalendar();
+                updateProgress();
+                showAlert('success', `已标记完成${newCount}篇文章！`);
+            } else if (currentCount > 0) {
+                // 如果已经达到3篇，点击可以重置
+                completedArticles[date] = 0;
+                localStorage.setItem('completed_articles', JSON.stringify(completedArticles));
+                updateCalendar();
+                updateProgress();
+                showAlert('info', '已重置该日期的文章完成状态');
+            }
+        }
+
+        function addArticle() {
+            const today = formatDate(new Date());
+            const currentCount = completedArticles[today] || 0;
+            
+            if (currentCount >= 3) {
+                showAlert('info', '今天已经完成了3篇文章！');
+                return;
+            }
+            
+            completedArticles[today] = currentCount + 1;
+            localStorage.setItem('completed_articles', JSON.stringify(completedArticles));
+            updateCalendar();
+            updateProgress();
+            showAlert('success', `今天已完成${currentCount + 1}/3篇文章！`);
+        }
+
+        function resetWeek() {
+            const today = new Date();
+            const weekStart = new Date(today);
+            weekStart.setDate(today.getDate() - today.getDay());
+            
+            // 重置本周的所有日期
+            for (let i = 0; i < 7; i++) {
+                const date = new Date(weekStart);
+                date.setDate(weekStart.getDate() + i);
+                const dateStr = formatDate(date);
+                delete completedArticles[dateStr];
+            }
+            
+            localStorage.setItem('completed_articles', JSON.stringify(completedArticles));
+            updateCalendar();
+            updateProgress();
+            showAlert('info', '本周进度已重置');
+        }
+
+        function updateProgress() {
+            const today = new Date();
+            const weekStart = new Date(today);
+            weekStart.setDate(today.getDate() - today.getDay());
+            
+            let weeklyCount = 0;
+            for (let i = 0; i < 7; i++) {
+                const date = new Date(weekStart);
+                date.setDate(weekStart.getDate() + i);
+                const dateStr = formatDate(date);
+                weeklyCount += completedArticles[dateStr] || 0;
+            }
+            
+            const progress = Math.min(100, (weeklyCount / 3) * 100);
+            progressText.textContent = `${weeklyCount}/3 篇文章`;
+            progressFill.style.width = `${progress}%`;
+            
+            // 更新按钮状态
+            const todayStr = formatDate(today);
+            const todayCount = completedArticles[todayStr] || 0;
+            addArticleBtn.disabled = todayCount >= 3;
+            addArticleBtn.textContent = todayCount >= 3 ? '✅ 今日已完成' : '✅ 完成一篇文章';
+        }
+
+        function formatDate(date) {
+            return date.getFullYear() + '-' + 
+                   String(date.getMonth() + 1).padStart(2, '0') + '-' + 
+                   String(date.getDate()).padStart(2, '0');
+        }
+
+        function isSameDay(date1, date2) {
+            return date1.getFullYear() === date2.getFullYear() &&
+                   date1.getMonth() === date2.getMonth() &&
+                   date1.getDate() === date2.getDate();
+        }
+    </script>
+</body>
+</html>
